@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>E&TC Unit Converter</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;500;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --panel: #0f1627;
+      --card: #131c30;
+      --border: #1e2d4a;
+      --accent: #00e5ff;
+      --accent2: #ff6b35;
+      --accent3: #7fff6b;
+      --text: #cdd9f0;
+      --muted: #4a6080;
+      --glow: 0 0 20px rgba(0,229,255,0.3);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      font-family: 'Exo 2', sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .scanline {
+      position: fixed;
+      top: -100%;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(transparent, rgba(0,229,255,0.15), transparent);
+      animation: scan 6s linear infinite;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    @keyframes scan {
+      to { top: 110%; }
+    }
+
+    header {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 48px 20px 24px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 4px 12px;
+      letter-spacing: 3px;
+      margin-bottom: 14px;
+      animation: blink 2s step-end infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0.4; }
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -1px;
+    }
+
+    h1 span.et { color: var(--accent); }
+    h1 span.c  { color: var(--accent2); }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-family: 'Share Tech Mono', monospace;
+      margin-top: 10px;
+      letter-spacing: 1px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 24px 20px 8px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .tab-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      padding: 8px 16px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: all 0.2s;
+      clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    }
+
+    .tab-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tab-btn.active {
+      background: rgba(0,229,255,0.1);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: var(--glow);
+    }
+
+    /* Main container */
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 16px 20px 60px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .converter-panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 32px;
+      animation: fadeIn 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .converter-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    }
+
+    .converter-panel.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .panel-title .icon { font-size: 1.5rem; }
+
+    .convert-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 16px;
+      align-items: end;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 560px) {
+      .convert-grid {
+        grid-template-columns: 1fr;
+      }
+      .arrow-col { text-align: center; }
+    }
+
+    .field label {
+      display: block;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+
+    .field select,
+    .field input {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 1.1rem;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px rgba(0,229,255,0.15);
+    }
+
+    .field select option {
+      background: var(--panel);
+    }
+
+    .arrow-col {
+      padding-bottom: 12px;
+      font-size: 1.5rem;
+      color: var(--accent2);
+    }
+
+    .result-box {
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      padding: 20px;
+      margin-top: 10px;
+      box-shadow: var(--glow);
+    }
+
+    .result-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--accent);
+      letter-spacing: 3px;
+      margin-bottom: 6px;
+    }
+
+    .result-value {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 2rem;
+      font-weight: 700;
+      color: #fff;
+      word-break: break-all;
+    }
+
+    .result-unit {
+      font-size: 1rem;
+      color: var(--accent);
+      margin-left: 8px;
+    }
+
+    .convert-btn {
+      display: block;
+      width: 100%;
+      background: transparent;
+      border: 2px solid var(--accent);
+      color: var(--accent);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      letter-spacing: 3px;
+      padding: 14px;
+      cursor: pointer;
+      margin-top: 20px;
+      transition: all 0.2s;
+      clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+    }
+
+    .convert-btn:hover {
+      background: rgba(0,229,255,0.12);
+      box-shadow: var(--glow);
+    }
+
+    /* Formula tip */
+    .formula-tip {
+      margin-top: 16px;
+      background: rgba(127,255,107,0.05);
+      border-left: 3px solid var(--accent3);
+      padding: 12px 16px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--accent3);
+    }
+
+    /* Quick Reference Table */
+    .ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+    }
+
+    .ref-table th {
+      background: rgba(0,229,255,0.08);
+      color: var(--accent);
+      padding: 10px;
+      text-align: left;
+      letter-spacing: 1px;
+    }
+
+    .ref-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .ref-table tr:hover td {
+      background: rgba(0,229,255,0.04);
+    }
+
+    footer {
+      text-align: center;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 20px;
+      position: relative;
+      z-index: 2;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<header>
+  <div class="badge">◈ E&TC POLYTECHNIC — FIRST YEAR ◈</div>
+  <h1><span class="et">E&amp;T</span><span class="c">C</span> UNIT CONVERTER</h1>
+  <p class="subtitle">// ELECTRICAL · FREQUENCY · POWER · dB · DATA · LENGTH</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab(this,'voltage')">⚡ VOLTAGE</button>
+  <button class="tab-btn" onclick="showTab(this,'current')">〜 CURRENT</button>
+  <button class="tab-btn" onclick="showTab(this,'resistance')">Ω RESISTANCE</button>
+  <button class="tab-btn" onclick="showTab(this,'power')">💡 POWER</button>
+  <button class="tab-btn" onclick="showTab(this,'frequency')">📡 FREQUENCY</button>
+  <button class="tab-btn" onclick="showTab(this,'db')">📶 dB / GAIN</button>
+  <button class="tab-btn" onclick="showTab(this,'data')">💾 DATA</button>
+  <button class="tab-btn" onclick="showTab(this,'length')">📏 LENGTH</button>
+</div>
+
+<div class="container">
+
+  <!-- VOLTAGE -->
+  <div class="converter-panel active" id="voltage">
+    <div class="panel-title"><span class="icon">⚡</span> VOLTAGE CONVERTER</div>
+    <div class="convert-grid">
+      <div class="field">
+        <label>INPUT VALUE</label>
+        <input type="number" id="v-val" placeholder="Enter value" oninput="convertUnits('v')" onchange="convertUnits('v')"/>
+      </div>
+      <div class="arrow-col">→</div>
+      <div class="field">
+        <label>FROM UNIT</label>
+        <select id="v-from" onchange="convertUnits('v')">
+          <option value="1e9">GigaVolt (GV)</option>
+          <option value="1e6">MegaVolt (MV)</option>
+          <option value="1e3">KiloVolt (kV)</option>
+          <option value="1" selected>Volt (V)</option>
+          <option value="1e-3">MilliVolt (mV)</option>
+          <option value="1e-6">MicroVolt (µV)</option>
+          <option value="1e-9">NanoVolt (nV)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>TO UNIT</label>
+      <select id="v-to" onchange="convertUnits('v')">
+        <option value="1e9">GigaVolt (GV)</option>
+        <option value="1e6">MegaVolt (MV)</option>
+        <option value="1e3">KiloVolt (kV)</option>
+        <option value="1">Volt (V)</option>
+        <option value="1e-3" selected>MilliVolt (mV)</option>
+        <option value="1e-6">MicroVolt (µV)</option>
+        <option value="1e-9">NanoVolt (nV)</option>
+      </select>
+    </div>
+    <div class="result-box">
+      <div class="result-label">RESULT</div>
+      <div class="result-value" id="v-result">—</div>
+    </div>
+    <div class="formula-tip">💡 TIP: 1 V = 1000 mV = 0.001 kV &nbsp;|&nbsp; Ohm's Law: V = I × R</div>
+  </div>
+
+  <!-- CURRENT -->
+  <div class="converter-panel" id="current">
+    <div class="panel-title"><span class="icon">〜</span> CURRENT CONVERTER</div>
+    <div class="convert-grid">
+      <div class="field">
+        <label>INPUT VALUE</label>
+        <input type="number" id="i-val" placeholder="Enter value" oninput="convertUnits('i')" onchange="convertUnits('i')"/>
+      </div>
+      <div class="arrow-col">→</div>
+      <div class="field">
+        <label>FROM UNIT</label>
+        <select id="i-from" onchange="convertUnits('i')">
+          <option value="1e3">KiloAmpere (kA)</option>
+          <option value="1" selected>Ampere (A)</option>
+          <option value="1e-3">MilliAmpere (mA)</option>
+          <option value="1e-6">MicroAmpere (µA)</option>
+          <option value="1e-9">NanoAmpere (nA)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>TO UNIT</label>
+      <select id="i-to" onchange="convertUnits('i')">
+        <option value="1e3">KiloAmpere (kA)</option>
+        <option value="1">Ampere (A)</option>
+        <option value="1e-3" selected>MilliAmpere (mA)</option>
+        <option value="1e-6">MicroAmpere (µA)</option>
+        <option value="1e-9">NanoAmpere (nA)</option>
+      </select>
+    </div>
+    <div class="result-box">
+      <div class="result-label">RESULT</div>
+      <div class="result-value" id="i-result">—</div>
+    </div>
+    <div class="formula-tip">💡 TIP: I = V / R &nbsp;|&nbsp; 1 A = 1000 mA = 1,000,000 µA</div>
+  </div>
+
+  <!-- RESISTANCE -->
+  <div class="converter-panel" id="resistance">
+    <div class="panel-title"><span class="icon">Ω</span> RESISTANCE CONVERTER</div>
+    <div class="convert-grid">
+      <div class="field">
+        <label>INPUT VALUE</label>
+        <input type="number" id="r-val" placeholder="Enter value" oninput="convertUnits('r')" onchange="convertUnits('r')"/>
+      </div>
+      <div class="arrow-col">→</div>
+      <div class="field">
+        <label>FROM UNIT</label>
+        <select id="r-from" onchange="convertUnits('r')">
+          <option value="1e9">GigaOhm (GΩ)</option>
+          <option value="1e6">MegaOhm (MΩ)</option>
+          <option value="1e3">KiloOhm (kΩ)</option>
+          <option value="1" selected>Ohm (Ω)</option>
+          <option value="1e-3">MilliOhm (mΩ)</option>
+          <option value="1e-6">MicroOhm (µΩ)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>TO UNIT</label>
+      <select id="r-to" onchange="convertUnits('r')">
+        <option value="1e9">GigaOhm (GΩ)</option>
+        <option value="1e6">MegaOhm (MΩ)</option>
+        <option value="1e3" selected>KiloOhm (kΩ)</option>
+        <option value="1">Ohm (Ω)</option>
+        <option value="1e-3">MilliOhm (mΩ)</option>
+        <option value="1e-6">MicroOhm (µΩ)</option>
+      </select>
+    </div>
+    <div class="result-box">
+      <div class="result-label">RESULT</div>
+      <div class="result-value" id="r-result">—</div>
+    </div>
+    <div class="formula-tip">💡 TIP: R = V / I &nbsp;|&nbsp; Series: R_total = R1+R2 &nbsp;|&nbsp; Parallel: 1/R = 1/R1 + 1/R2</div>
+  </div>
+
+  <!-- POWER -->
+  <div class="converter-panel" id="power">
+    <div class="panel-title"><span class="icon">💡</span> POWER CONVERTER</div>
+    <div class="convert-grid">
+      <div class="field">
+        <label>INPUT VALUE</label>
+        <input type="number" id="p-val" placeholder="Enter value" oninput="convertUnits('p')" onchange="convertUnits('p')"/>
+      </div>
+      <div class="arrow-col">→</div>
+      <div class="field">
+        <label>FROM UNIT</label>
+        <select id="p-from" onchange="convertUnits('p')">
+          <option value="1e6">MegaWatt (MW)</option>
+          <option value="1e3">KiloWatt (kW)</option>
+          <option value="1" selected>Watt (W)</option>
+          <option value="1e-3">MilliWatt (mW)</option>
+          <option value="1e-6">MicroWatt (µW)</option>
+          <option value="745.7">Horse Power (HP)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>TO UNIT</label>
+      <select id="p-to" onchange="convertUnits('p')">
+        <option value="1e6">MegaWatt (MW)</option>
+        <option value="1e3">KiloWatt (kW)</option>
+        <option value="1">Watt (W)</option>
+        <option value="1e-3" selected>MilliWatt (mW)</option>
+        <option value="1e-6">MicroWatt (µW)</option>
+        <option value="745.7">Horse Power (HP)</option>
+      </select>
+    </div>
+    <div class="result-box">
+      <div class="result-label">RESULT</div>
+      <div class="result-value" id="p-result">—</div>
+    </div>
+    <div class="formula-tip">💡 TIP: P = V × I = I²R = V²/R &nbsp;|&nbsp; 1 HP = 746 W</div>
+  </div>
+
+  <!-- FREQUENCY -->
+  <div class="converter-panel" id="frequency">
+    <div class="panel-title"><span class="icon">📡</span> FREQUENCY CONVERTER</div>
+    <div class="convert-grid">
+      <div class="field">
+        <label>INPUT VALUE</label>
+        <input type="number" id="f-val" placeholder="Enter value" oninput="convertUnits('f')" onchange="convertUnits('f')"/>
+      </div>
+      <div class="arrow-col">→</div>
+      <div class="field">
+        <label>FROM UNIT</label>
+        <select id="f-from" onchange="convertUnits('f')">
+          <option value="1e12">TeraHertz (THz)</option>
+          <option value="1e9">GigaHertz (GHz)</option>
+          <option value="1e6">MegaHertz (MHz)</option>
+          <option value="1e3">KiloHertz (kHz)</option>
+          <option value="1" selected>Hertz (Hz)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>TO UNIT</label>
+      <select id="f-to" onchange="convertUnits('f')">
+        <option value="1e12">TeraHertz (THz)</option>
+        <option value="1e9">GigaHertz (GHz)</option>
+        <option value="1e6" selected>MegaHertz (MHz)</option>
+        <option value="1e3">KiloHertz (kHz)</option>
+        <option value="1">Hertz (Hz)</option>
+      </select>
+    </div>
+    <div class="result-box">
+      <div class="result-label">RESULT</div>
+      <div class="result-value" id="f-result">—</div>
+    </div>
+    <div class="formula-tip">💡 TIP: f = 1/T &nbsp;|&nbsp; FM Radio: 88–108 MHz &nbsp;|&nbsp; 4G LTE: 700 MHz – 2.1 GHz &nbsp;|&nbsp; WiFi: 2.4 GHz / 5 GHz</div>
+
+    <!-- Quick reference -->
+    <div style="margin-top:28px">
+      <div class="result-label" style="margin-bottom:8px">⚡ BAND QUICK REFERENCE</div>
+      <table class="ref-table">
+        <tr><th>BAND</th><th>RANGE</th><th>USE</th></tr>
+        <tr><td>LF</td><td>30–300 kHz</td><td>AM Longwave</td></tr>
+        <tr><td>MF</td><td>300 kHz–3 MHz</td><td>AM Radio</td></tr>
+        <tr><td>HF</td><td>3–30 MHz</td><td>Shortwave</td></tr>
+        <tr><td>VHF</td><td>30–300 MHz</td><td>FM / TV</td></tr>
+        <tr><td>UHF</td><td>300 MHz–3 GHz</td><td>4G / WiFi / BT</td></tr>
+        <tr><td>SHF</td><td>3–30 GHz</td><td>5G / Satellite</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- dB -->
+  <div class="converter-panel" id="db">
+    <div class="panel-title"><span class="icon">📶</span> dB / GAIN CALCULATOR</div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+      <div class="field">
+        <label>OUTPUT POWER (Pout)</label>
+        <input type="number" id="db-pout" placeholder="e.g. 100" oninput="calcDB()"/>
+      </div>
+      <div class="field">
+        <label>INPUT POWER (Pin)</label>
+        <input type="number" id="db-pin" placeholder="e.g. 10" oninput="calcDB()"/>
+      </div>
+    </div>
+
+    <div class="result-box">
+      <div class="result-label">POWER GAIN (dB) = 10 × log₁₀(Pout / Pin)</div>
+      <div class="result-value" id="db-result">—</div>
+    </div>
+
+    <div style="margin-top:24px">
+      <div class="field">
+        <label>VOLTAGE GAIN — Vout / Vin</label>
+        <input type="number" id="db-vratio" placeholder="e.g. 10" oninput="calcVdB()"/>
+      </div>
+      <div class="result-box" style="margin-top:12px">
+        <div class="result-label">VOLTAGE GAIN (dB) = 20 × log₁₀(Vout / Vin)</div>
+        <div class="result-value" id="db-vresult">—</div>
+      </div>
+    </div>
+
+    <div style="margin-top:28px">
+      <div class="result-label" style="margin-bottom:8px">📊 dB REFERENCE TABLE</div>
+      <table class="ref-table">
+        <tr><th>dB</th><th>POWER RATIO</th><th>MEANING</th></tr>
+        <tr><td>+3 dB</td><td>2×</td><td>Double power</td></tr>
+        <tr><td>+10 dB</td><td>10×</td><td>10x power</td></tr>
+        <tr><td>+20 dB</td><td>100×</td><td>100x power</td></tr>
+        <tr><td>0 dB</td><td>1×</td><td>No change</td></tr>
+        <tr><td>−3 dB</td><td>0.5×</td><td>Half power</td></tr>
+        <tr><td>−10 dB</td><td>0.1×</td><td>1/10 power</td></tr>
+      </table>
+    </div>
+    <div class="formula-tip">💡 TIP: Gain(dB) > 0 = Amplification &nbsp;|&nbsp; Gain(dB) < 0 = Attenuation</div>
+  </div>
+
+  <!-- DATA -->
+  <div class="converter-panel" id="data">
+    <div class="panel-title"><span class="icon">💾</span> DATA SIZE CONVERTER</div>
+    <div class="convert-grid">
+      <div class="field">
+        <label>INPUT VALUE</label>
+        <input type="number" id="d-val" placeholder="Enter value" oninput="convertUnits('d')" onchange="convertUnits('d')"/>
+      </div>
+      <div class="arrow-col">→</div>
+      <div class="field">
+        <label>FROM UNIT</label>
+        <select id="d-from" onchange="convertUnits('d')">
+          <option value="1">Bit (b)</option>
+          <option value="8" selected>Byte (B)</option>
+          <option value="8e3">KiloByte (KB)</option>
+          <option value="8e6">MegaByte (MB)</option>
+          <option value="8e9">GigaByte (GB)</option>
+          <option value="8e12">TeraByte (TB)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>TO UNIT</label>
+      <select id="d-to" onchange="convertUnits('d')">
+        <option value="1">Bit (b)</option>
+        <option value="8">Byte (B)</option>
+        <option value="8e3">KiloByte (KB)</option>
+        <option value="8e6" selected>MegaByte (MB)</option>
+        <option value="8e9">GigaByte (GB)</option>
+        <option value="8e12">TeraByte (TB)</option>
+      </select>
+    </div>
+    <div class="result-box">
+      <div class="result-label">RESULT</div>
+      <div class="result-value" id="d-result">—</div>
+    </div>
+    <div class="formula-tip">💡 TIP: 1 Byte = 8 Bits &nbsp;|&nbsp; 1 KB = 1024 B &nbsp;|&nbsp; 1 MB = 1024 KB &nbsp;|&nbsp; 1 GB = 1024 MB</div>
+  </div>
+
+  <!-- LENGTH -->
+  <div class="converter-panel" id="length">
+    <div class="panel-title"><span class="icon">📏</span> LENGTH CONVERTER</div>
+    <div class="convert-grid">
+      <div class="field">
+        <label>INPUT VALUE</label>
+        <input type="number" id="l-val" placeholder="Enter value" oninput="convertUnits('l')" onchange="convertUnits('l')"/>
+      </div>
+      <div class="arrow-col">→</div>
+      <div class="field">
+        <label>FROM UNIT</label>
+        <select id="l-from" onchange="convertUnits('l')">
+          <option value="1e3">KiloMeter (km)</option>
+          <option value="1" selected>Meter (m)</option>
+          <option value="1e-2">CentiMeter (cm)</option>
+          <option value="1e-3">MilliMeter (mm)</option>
+          <option value="1e-6">MicroMeter (µm)</option>
+          <option value="1e-9">NanoMeter (nm)</option>
+          <option value="0.3048">Feet (ft)</option>
+          <option value="0.0254">Inch (in)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>TO UNIT</label>
+      <select id="l-to" onchange="convertUnits('l')">
+        <option value="1e3">KiloMeter (km)</option>
+        <option value="1">Meter (m)</option>
+        <option value="1e-2" selected>CentiMeter (cm)</option>
+        <option value="1e-3">MilliMeter (mm)</option>
+        <option value="1e-6">MicroMeter (µm)</option>
+        <option value="1e-9">NanoMeter (nm)</option>
+        <option value="0.3048">Feet (ft)</option>
+        <option value="0.0254">Inch (in)</option>
+      </select>
+    </div>
+    <div class="result-box">
+      <div class="result-label">RESULT</div>
+      <div class="result-value" id="l-result">—</div>
+    </div>
+    <div class="formula-tip">💡 TIP: Wavelength λ = c / f &nbsp;|&nbsp; where c = 3×10⁸ m/s (speed of light)</div>
+  </div>
+
+</div><!-- /container -->
+
+<footer>
+  ◈ E&amp;TC UNIT CONVERTER · POLYTECHNIC FIRST YEAR · MADE WITH ♥ ◈
+</footer>
+
+<script>
+  function showTab(btn, name) {
+    document.querySelectorAll('.converter-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(name).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function fmt(val) {
+    if (isNaN(val) || !isFinite(val)) return "Error";
+    if (Math.abs(val) >= 1e9) return (val / 1e9).toPrecision(6) + " ×10⁹";
+    if (Math.abs(val) >= 1e6) return (val / 1e6).toPrecision(6) + " ×10⁶";
+    if (Math.abs(val) >= 1e4) return parseFloat(val.toPrecision(8)).toLocaleString();
+    if (Math.abs(val) < 1e-6 && val !== 0) return val.toExponential(4);
+    return parseFloat(val.toPrecision(8)).toString();
+  }
+
+  function convertUnits(type) {
+    const configs = {
+      v: { val: 'v-val', from: 'v-from', to: 'v-to', out: 'v-result' },
+      i: { val: 'i-val', from: 'i-from', to: 'i-to', out: 'i-result' },
+      r: { val: 'r-val', from: 'r-from', to: 'r-to', out: 'r-result' },
+      p: { val: 'p-val', from: 'p-from', to: 'p-to', out: 'p-result' },
+      f: { val: 'f-val', from: 'f-from', to: 'f-to', out: 'f-result' },
+      d: { val: 'd-val', from: 'd-from', to: 'd-to', out: 'd-result' },
+      l: { val: 'l-val', from: 'l-from', to: 'l-to', out: 'l-result' },
+    };
+    const c = configs[type];
+    const val = parseFloat(document.getElementById(c.val).value);
+    if (isNaN(val)) { document.getElementById(c.out).textContent = '—'; return; }
+    const from = parseFloat(document.getElementById(c.from).value);
+    const to   = parseFloat(document.getElementById(c.to).value);
+    const result = val * (from / to);
+    document.getElementById(c.out).textContent = fmt(result);
+  }
+
+  function calcDB() {
+    const pout = parseFloat(document.getElementById('db-pout').value);
+    const pin  = parseFloat(document.getElementById('db-pin').value);
+    if (!pout || !pin || pin === 0) { document.getElementById('db-result').textContent = '—'; return; }
+    const db = 10 * Math.log10(pout / pin);
+    document.getElementById('db-result').textContent = db.toFixed(4) + ' dB';
+  }
+
+  function calcVdB() {
+    const ratio = parseFloat(document.getElementById('db-vratio').value);
+    if (!ratio || ratio <= 0) { document.getElementById('db-vresult').textContent = '—'; return; }
+    const db = 20 * Math.log10(ratio);
+    document.getElementById('db-vresult').textContent = db.toFixed(4) + ' dB';
+  }
+</script>
+</body>
+</html>
